@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 import pytest
 
 from calculadora_emprestimo import CalculadoraEmprestimo, Perfil, RegraDeNegocioError
@@ -85,3 +87,25 @@ def test_usuario_com_pendencia_tem_emprestimo_recusado_mesmo_dentro_do_limite(ca
     # Act / Assert
     with pytest.raises(RegraDeNegocioError):
         calculadora.validar_emprestimo(perfil, livros_atuais=0, livros_solicitados=1, tem_pendencia=tem_pendencia)
+
+
+@pytest.mark.parametrize(
+    "dias_atraso, multa_esperada",
+    [
+        (0, Decimal("0.00")),    # início da faixa de isenção
+        (3, Decimal("0.00")),    # fim da faixa de isenção
+        (4, Decimal("10.00")),   # 4 dias x R$2,50, contando desde o 1º dia
+        (10, Decimal("25.00")),  # fim da faixa de R$2,50/dia
+        (11, Decimal("30.00")),  # 10 x R$2,50 + 1 x R$5,00
+        (20, Decimal("75.00")),  # 25,00 + 10 x R$5,00
+    ],
+)
+def test_calculo_de_multa_por_faixa_de_atraso(calculadora, dias_atraso, multa_esperada):
+    # Arrange
+    perfil = Perfil.GRADUACAO
+
+    # Act
+    multa = calculadora.calcular_multa(dias_atraso, perfil)
+
+    # Assert
+    assert multa == multa_esperada
