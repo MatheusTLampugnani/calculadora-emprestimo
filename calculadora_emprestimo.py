@@ -1,3 +1,4 @@
+from decimal import Decimal
 from enum import Enum
 
 
@@ -24,6 +25,11 @@ LIMITE_LIVROS = {
 }
 
 
+VALOR_DIA_FAIXA_1 = Decimal("2.50")
+VALOR_DIA_FAIXA_2 = Decimal("5.00")
+DIAS_FAIXA_1 = 10
+
+
 class CalculadoraEmprestimo:
     def validar_emprestimo(self, perfil, livros_atuais, livros_solicitados, tem_pendencia):
         if tem_pendencia:
@@ -31,3 +37,11 @@ class CalculadoraEmprestimo:
         if livros_atuais + livros_solicitados > LIMITE_LIVROS[perfil]:
             raise RegraDeNegocioError("Limite de livros simultâneos excedido.")
         return PRAZO_EM_DIAS[perfil]
+
+    def calcular_multa(self, dias_atraso, perfil):
+        if dias_atraso <= 3:
+            return Decimal("0.00")
+        if dias_atraso <= DIAS_FAIXA_1:
+            return VALOR_DIA_FAIXA_1 * dias_atraso
+        dias_excedentes = dias_atraso - DIAS_FAIXA_1
+        return VALOR_DIA_FAIXA_1 * DIAS_FAIXA_1 + VALOR_DIA_FAIXA_2 * dias_excedentes
