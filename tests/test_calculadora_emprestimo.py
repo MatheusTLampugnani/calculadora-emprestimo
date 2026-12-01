@@ -109,3 +109,70 @@ def test_calculo_de_multa_por_faixa_de_atraso(calculadora, dias_atraso, multa_es
 
     # Assert
     assert multa == multa_esperada
+
+
+@pytest.mark.parametrize(
+    "dias_atraso, multa_esperada",
+    [
+        (34, Decimal("145.00")),  # logo abaixo do teto
+        (35, Decimal("150.00")),  # primeiro dia em que a multa atinge o teto
+        (36, Decimal("150.00")),  # acima do teto: valor limitado
+        (100, Decimal("150.00")), # atraso muito longo: continua limitado
+    ],
+)
+def test_multa_nunca_ultrapassa_o_teto_de_150_reais(calculadora, dias_atraso, multa_esperada):
+    # Arrange
+    perfil = Perfil.PROFESSOR
+
+    # Act
+    multa = calculadora.calcular_multa(dias_atraso, perfil)
+
+    # Assert
+    assert multa == multa_esperada
+
+
+def test_multa_com_dias_negativos_lanca_value_error(calculadora):
+    # Arrange
+    dias_atraso = -1
+
+    # Act / Assert
+    with pytest.raises(ValueError):
+        calculadora.calcular_multa(dias_atraso, Perfil.GRADUACAO)
+
+
+@pytest.mark.parametrize("perfil_invalido", [None, "graduacao", "bibliotecario"])
+def test_multa_com_perfil_nulo_ou_desconhecido_lanca_value_error(calculadora, perfil_invalido):
+    # Arrange
+    dias_atraso = 5
+
+    # Act / Assert
+    with pytest.raises(ValueError):
+        calculadora.calcular_multa(dias_atraso, perfil_invalido)
+
+
+@pytest.mark.parametrize(
+    "livros_atuais, livros_solicitados",
+    [
+        (-1, 1),  # quantidade atual negativa
+        (0, 0),   # solicitação de zero livros não é um empréstimo
+        (0, -2),  # solicitação negativa
+    ],
+)
+def test_validar_emprestimo_com_quantidade_de_livros_invalida_lanca_value_error(
+    calculadora, livros_atuais, livros_solicitados
+):
+    # Arrange
+    perfil = Perfil.GRADUACAO
+
+    # Act / Assert
+    with pytest.raises(ValueError):
+        calculadora.validar_emprestimo(perfil, livros_atuais, livros_solicitados, tem_pendencia=False)
+
+
+def test_validar_emprestimo_com_perfil_nulo_lanca_value_error(calculadora):
+    # Arrange
+    perfil = None
+
+    # Act / Assert
+    with pytest.raises(ValueError):
+        calculadora.validar_emprestimo(perfil, livros_atuais=0, livros_solicitados=1, tem_pendencia=False)
