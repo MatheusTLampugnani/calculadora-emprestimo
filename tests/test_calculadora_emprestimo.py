@@ -54,12 +54,13 @@ def test_professor_recebe_prazo_de_45_dias(calculadora):
 def test_emprestimo_dentro_do_limite_e_aceito(calculadora, perfil, livros_atuais, livros_solicitados):
     # Arrange
     tem_pendencia = False
+    prazo_esperado = {Perfil.GRADUACAO: 15, Perfil.POS_GRADUACAO: 30, Perfil.PROFESSOR: 45}[perfil]
 
     # Act
     prazo = calculadora.validar_emprestimo(perfil, livros_atuais, livros_solicitados, tem_pendencia)
 
     # Assert
-    assert prazo > 0
+    assert prazo == prazo_esperado
 
 
 @pytest.mark.parametrize(
@@ -95,7 +96,7 @@ def test_usuario_com_pendencia_tem_emprestimo_recusado_mesmo_dentro_do_limite(ca
         (0, Decimal("0.00")),    # início da faixa de isenção
         (3, Decimal("0.00")),    # fim da faixa de isenção
         (4, Decimal("10.00")),   # 4 dias x R$2,50, contando desde o 1º dia
-        (10, Decimal("25.00")),  # fim da faixa de R$2,50/dia
+        (10, Decimal("25.00")),   # fim da faixa de R$2,50/dia
         (11, Decimal("30.00")),  # 10 x R$2,50 + 1 x R$5,00
         (20, Decimal("75.00")),  # 25,00 + 10 x R$5,00
     ],
@@ -117,7 +118,7 @@ def test_calculo_de_multa_por_faixa_de_atraso(calculadora, dias_atraso, multa_es
         (34, Decimal("145.00")),  # logo abaixo do teto
         (35, Decimal("150.00")),  # primeiro dia em que a multa atinge o teto
         (36, Decimal("150.00")),  # acima do teto: valor limitado
-        (100, Decimal("150.00")), # atraso muito longo: continua limitado
+        (100, Decimal("150.00")),  # atraso muito longo: continua limitado
     ],
 )
 def test_multa_nunca_ultrapassa_o_teto_de_150_reais(calculadora, dias_atraso, multa_esperada):
